@@ -28,6 +28,15 @@ import org.jsoup.Jsoup
 private const val JAV_GURU_ID = "913000000007"
 private const val POSTS_PER_PAGE = 20
 
+// Exclude entries whose title or tags contain age-ambiguous terms.
+private val AGE_AMBIGUOUS_TERMS = Regex(
+    """\\b(?:teen(?:age)?|school[\\s-]?girls?|loli(?:ta)?|underage|minor|child(?:ren)?|kids?)\\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun hasAgeAmbiguousIndicators(text: String): Boolean =
+    AGE_AMBIGUOUS_TERMS.containsMatchIn(text)
+
 @Source
 abstract class JavGuru : KeiSource(), MediaSourceFactory {
 
@@ -88,6 +97,8 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
         if (url.host != baseUrl.toHttpUrl().host) return null
         val document = client.get(url, Fetch.DOCUMENT).asJsoup()
+        val mainText = document.selectFirst("article, .inside-article, .post")?.text().orEmpty()
+        if (hasAgeAmbiguousIndicators(mainText)) return null
         val title = document.selectFirst("h1.entry-title, h1.post-title, h1")
             ?.text()?.trim()?.takeIf { it.isNotBlank() } ?: return null
         val image = document.selectFirst("meta[property=og:image]")?.attr("content")
@@ -136,6 +147,8 @@ private fun parseCards(document: org.jsoup.nodes.Document): List<CatalogEntry> {
                 ?.let { value -> if (value.startsWith("//")) "https:$value" else value }
         }
         CatalogEntry(url, title, thumbnail)
+    }.filterNot { entry ->
+        hasAgeAmbiguousIndicators(entry.title)
     }.distinctBy { it.url }
 }
 
