@@ -10,7 +10,7 @@ on:
       - '.github/workflows/build-javguru.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -87,9 +87,28 @@ jobs:
 
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
 
-      - name: Upload signed APK
+      - name: Prepare release APK
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find keiyoushi/src/en/javguru/build/outputs/apk/release -maxdepth 1 -type f -name '*-signed.apk' | head -n 1)"
+          test -n "$APK_PATH" || { echo "Signed APK not found"; exit 1; }
+          mkdir -p release-assets
+          cp "$APK_PATH" release-assets/hko-javguru.apk
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: jav-guru-extension-signed
-          path: keiyoushi/src/en/javguru/build/outputs/apk/release/*.apk
+          path: release-assets/hko-javguru.apk
           if-no-files-found: error
+
+      - name: Publish latest JAV.GURU release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: javguru-latest
+          name: JAV.GURU latest
+          body: Automated signed build of the JAV.GURU extension for HKO-Videos.
+          files: release-assets/hko-javguru.apk
+          overwrite_files: true
+          make_latest: true
+          fail_on_unmatched_files: true
