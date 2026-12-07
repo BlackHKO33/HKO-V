@@ -80,7 +80,7 @@ jobs:
 
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
-            --ks-key-alias hko \
+            --ks-key-alias hko-release \
             --ks-pass env:HKO_KEYSTORE_PASSWORD \
             --key-pass env:HKO_KEYSTORE_PASSWORD \
             "$APK_PATH"
