@@ -47,9 +47,9 @@ jobs:
 
       - name: Install JAV.GURU module in extension framework
         run: |
-          mkdir -p keiyoushi/src/en/javguru/libs
           rm -rf keiyoushi/src/en/javguru
           cp -r src/en/javguru keiyoushi/src/en/
+          mkdir -p keiyoushi/src/en/javguru/libs
           cp hko-videos/media-source-api/build/libs/*.jar keiyoushi/src/en/javguru/libs/media-source-api.jar
 
       - name: Format extension
