@@ -60,9 +60,36 @@ jobs:
         working-directory: keiyoushi
         run: ./gradlew :src:en:javguru:assembleRelease
 
-      - name: Upload APK
+      - name: Sign APK with the HKO key
+        env:
+          HKO_KEYSTORE_BASE64: ${{ secrets.HKO_KEYSTORE_BASE64 }}
+          HKO_KEYSTORE_PASSWORD: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$HKO_KEYSTORE_BASE64" || { echo "Missing HKO_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$HKO_KEYSTORE_PASSWORD" || { echo "Missing HKO_KEYSTORE_PASSWORD repository secret"; exit 1; }
+
+          KEYSTORE_PATH="$RUNNER_TEMP/hko-signing.jks"
+          echo "$HKO_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+          APK_PATH="$(find keiyoushi/src/en/javguru/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+          test -n "$APK_PATH" || { echo "Release APK not found"; exit 1; }
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER" || { echo "Android apksigner not found"; exit 1; }
+
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias hko \
+            --ks-pass env:HKO_KEYSTORE_PASSWORD \
+            --key-pass env:HKO_KEYSTORE_PASSWORD \
+            "$APK_PATH"
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: jav-guru-extension
+          name: jav-guru-extension-signed
           path: keiyoushi/src/en/javguru/build/outputs/apk/release/*.apk
           if-no-files-found: error
