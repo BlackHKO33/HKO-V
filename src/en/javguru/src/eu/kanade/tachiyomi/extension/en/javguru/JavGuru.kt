@@ -59,9 +59,9 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
         val document = client.get(url, Fetch.DOCUMENT).asJsoup()
         val entries = parseCards(document).map { entry ->
             SManga.create().apply {
-                url = entry.url
+                this.url = entry.url
                 title = entry.title
-                thumbnail_url = entry.thumbnailUrl
+                thumbnailUrl = entry.thumbnailUrl
             }
         }
         return MangasPage(entries, hasNext(document, entries.size))
@@ -76,7 +76,7 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
         val updated = SManga.create().apply {
             url = manga.url
             title = manga.title
-            thumbnail_url = manga.thumbnail_url
+            thumbnailUrl = manga.thumbnailUrl
             description = manga.description
             genre = manga.genre
         }
@@ -84,7 +84,7 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
             SChapter.create().apply {
                 url = manga.url
                 name = "Reproductores"
-                chapter_number = 1f
+                chapterNumber = 1f
             },
         ) else emptyList()
         return SMangaUpdate(updated, chapterList)
@@ -108,7 +108,7 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
         return SManga.create().apply {
             this.url = url.toString()
             this.title = title
-            thumbnail_url = image
+            thumbnailUrl = image
         }
     }
 }
