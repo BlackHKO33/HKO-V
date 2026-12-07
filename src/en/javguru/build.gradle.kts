@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "JAV.GURU"
-    versionCode = 1
+    versionCode = 2
     pkgName = "hko.javguru"
     contentWarning = ContentWarning.NSFW
 
