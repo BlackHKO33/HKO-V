@@ -130,21 +130,29 @@ private fun catalogUrl(page: Int, query: String = "") =
     }.build()
 
 private fun parseCards(document: org.jsoup.nodes.Document): List<CatalogEntry> {
-    val cards = document.select("article, .post, .type-post, .item, .video-item")
-    return cards.mapNotNull { card ->
-        val link = card.selectFirst(
-            "h2 a[href], h3 a[href], .entry-title a[href], .post-title a[href], a[href*='/']",
-        ) ?: return@mapNotNull null
+    // JAV.GURU uses numeric post permalinks such as /1087330/post-slug/.
+    // Do not depend on the theme's changing card class names: locate post links
+    // directly, then walk up to the nearest ancestor containing the thumbnail.
+    return document.select("a[href]").mapNotNull { link ->
         val url = link.absUrl("href").takeIf { it.startsWith("http") }
             ?: return@mapNotNull null
-        if (runCatching { url.toHttpUrl().host }.getOrNull() != "jav.guru") {
+        val parsedUrl = runCatching { url.toHttpUrl() }.getOrNull()
+            ?: return@mapNotNull null
+        if (parsedUrl.host != "jav.guru") return@mapNotNull null
+        val segments = parsedUrl.pathSegments
+        if (segments.size < 2 || segments[0].toLongOrNull() == null || segments[1].isBlank()) {
             return@mapNotNull null
         }
+
         val title = link.text().trim().ifBlank { return@mapNotNull null }
+        val card = link.parents().take(6).firstOrNull { it.selectFirst("img") != null }
+            ?: link.parent()
+            ?: link
         if (hasExplicitMinorIndicators(card.text())) return@mapNotNull null
+
         val image = card.selectFirst("img")
         val thumbnail = image?.let {
-            sequenceOf("data-src", "data-lazy-src", "src")
+            sequenceOf("data-src", "data-lazy-src", "data-original", "src")
                 .map { attr -> it.attr(attr) }
                 .firstOrNull { value -> value.startsWith("http") || value.startsWith("//") }
                 ?.let { value -> if (value.startsWith("//")) "https:$value" else value }
