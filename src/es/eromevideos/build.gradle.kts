@@ -9,7 +9,6 @@ keiyoushi {
     versionCode = 6
     pkgName = "hko.eromevideos"
     contentWarning = ContentWarning.NSFW
-    libVersion = "1.6"
 
     source {
         name = "EroMe Videos"
