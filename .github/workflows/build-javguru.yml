@@ -90,7 +90,7 @@ jobs:
       - name: Prepare release APK
         run: |
           set -euo pipefail
-          APK_PATH="$(find keiyoushi/src/en/javguru/build/outputs/apk/release -maxdepth 1 -type f -name '*-signed.apk' | head -n 1)"
+          APK_PATH="$(find keiyoushi/src/en/javguru/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
           test -n "$APK_PATH" || { echo "Signed APK not found"; exit 1; }
           mkdir -p release-assets
           cp "$APK_PATH" release-assets/hko-javguru.apk
