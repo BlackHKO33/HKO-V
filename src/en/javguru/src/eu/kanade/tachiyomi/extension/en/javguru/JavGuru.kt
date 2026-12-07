@@ -28,14 +28,16 @@ import org.jsoup.Jsoup
 private const val JAV_GURU_ID = "913000000007"
 private const val POSTS_PER_PAGE = 20
 
-// Exclude entries whose title or tags contain age-ambiguous terms.
-private val AGE_AMBIGUOUS_TERMS = Regex(
-    """\b(?:teen(?:age)?|school[\s-]?girls?|loli(?:ta)?|underage|minor|child(?:ren)?|kids?)\b""",
+// Exclude entries only when their title or tags contain explicit minor-related indicators.
+// "Teen" and "schoolgirls" are not used as automatic exclusion terms because they can
+// describe adult performers in school-uniform cosplay.
+private val EXPLICIT_MINOR_TERMS = Regex(
+    """\b(?:underage|under[\s-]?18|below[\s-]?18|minor|child(?:ren)?|kids?|loli(?:ta)?|shota)\b""",
     RegexOption.IGNORE_CASE,
 )
 
-private fun hasAgeAmbiguousIndicators(text: String): Boolean =
-    AGE_AMBIGUOUS_TERMS.containsMatchIn(text)
+private fun hasExplicitMinorIndicators(text: String): Boolean =
+    EXPLICIT_MINOR_TERMS.containsMatchIn(text)
 
 @Source
 abstract class JavGuru : KeiSource(), MediaSourceFactory {
@@ -98,7 +100,7 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
         if (url.host != baseUrl.toHttpUrl().host) return null
         val document = client.get(url, Fetch.DOCUMENT).asJsoup()
         val mainText = document.selectFirst("article, .inside-article, .post")?.text().orEmpty()
-        if (hasAgeAmbiguousIndicators(mainText)) return null
+        if (hasExplicitMinorIndicators(mainText)) return null
         val title = document.selectFirst("h1.entry-title, h1.post-title, h1")
             ?.text()?.trim()?.takeIf { it.isNotBlank() } ?: return null
         val image = document.selectFirst("meta[property=og:image]")?.attr("content")
@@ -139,7 +141,7 @@ private fun parseCards(document: org.jsoup.nodes.Document): List<CatalogEntry> {
             return@mapNotNull null
         }
         val title = link.text().trim().ifBlank { return@mapNotNull null }
-        if (hasAgeAmbiguousIndicators(card.text())) return@mapNotNull null
+        if (hasExplicitMinorIndicators(card.text())) return@mapNotNull null
         val image = card.selectFirst("img")
         val thumbnail = image?.let {
             sequenceOf("data-src", "data-lazy-src", "src")
