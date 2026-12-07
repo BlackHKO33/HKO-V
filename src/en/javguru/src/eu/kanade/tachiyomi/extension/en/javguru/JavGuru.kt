@@ -139,6 +139,7 @@ private fun parseCards(document: org.jsoup.nodes.Document): List<CatalogEntry> {
             return@mapNotNull null
         }
         val title = link.text().trim().ifBlank { return@mapNotNull null }
+        if (hasAgeAmbiguousIndicators(card.text())) return@mapNotNull null
         val image = card.selectFirst("img")
         val thumbnail = image?.let {
             sequenceOf("data-src", "data-lazy-src", "src")
@@ -147,8 +148,6 @@ private fun parseCards(document: org.jsoup.nodes.Document): List<CatalogEntry> {
                 ?.let { value -> if (value.startsWith("//")) "https:$value" else value }
         }
         CatalogEntry(url, title, thumbnail)
-    }.filterNot { entry ->
-        hasAgeAmbiguousIndicators(entry.title)
     }.distinctBy { it.url }
 }
 
