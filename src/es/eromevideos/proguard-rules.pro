@@ -1,4 +1,0 @@
--keep class keiyoushi.source.Generated { *; }
--keep class eu.kanade.tachiyomi.extension.es.eromevideos.EromeVideos { *; }
--keep class * implements eu.kanade.tachiyomi.source.media.MediaSourceFactory { *; }
--keep class * implements eu.kanade.tachiyomi.source.media.MediaSource { *; }
