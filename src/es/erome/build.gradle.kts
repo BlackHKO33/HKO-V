@@ -9,7 +9,6 @@ keiyoushi {
     versionCode = 1
     pkgName = "hko.erome"
     contentWarning = ContentWarning.NSFW
-    libVersion = "1.6"
 
     source {
         name = "EroMe"
