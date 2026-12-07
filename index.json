@@ -1,0 +1,24 @@
+{
+  "extensions": [
+    {
+      "name": "JAV.GURU",
+      "packageName": "eu.kanade.tachiyomi.extension.hko.javguru",
+      "resources": {
+        "apkUrl": "https://github.com/BlackHKO33/HKO-V/releases/latest/download/hko-javguru.apk",
+        "iconUrl": "https://raw.githubusercontent.com/BlackHKO33/HKO-REPO/main/core/src/main/res/mipmap-xhdpi/ic_launcher.png"
+      },
+      "extensionLib": "1.6",
+      "versionCode": 1,
+      "versionName": "1.0.0",
+      "contentWarning": "CONTENT_WARNING_NSFW",
+      "sources": [
+        {
+          "id": 913000000007,
+          "name": "JAV.GURU",
+          "language": "en",
+          "homeUrl": "https://jav.guru"
+        }
+      ]
+    }
+  ]
+}
