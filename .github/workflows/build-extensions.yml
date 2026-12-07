@@ -1,0 +1,106 @@
+name: Build HKO-V Extensions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/es/erome/**'
+      - 'src/es/eromevideos/**'
+      - '.github/workflows/build-extensions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout HKO-V
+        uses: actions/checkout@v4
+
+      - name: Checkout Keiyoushi extension framework
+        uses: actions/checkout@v4
+        with:
+          repository: keiyoushi/extensions-source
+          path: keiyoushi
+
+      - name: Checkout HKO-Videos media API
+        uses: actions/checkout@v4
+        with:
+          repository: BlackHKO33/HKO-Videos
+          ref: media-source-api-module
+          path: hko-videos
+
+      - name: Copy HKO-V extension modules
+        run: |
+          mkdir -p keiyoushi/src/es
+          rm -rf keiyoushi/src/es/erome keiyoushi/src/es/eromevideos
+          cp -r src/es/erome keiyoushi/src/es/
+          cp -r src/es/eromevideos keiyoushi/src/es/
+
+      - name: Prepare extension icons
+        working-directory: keiyoushi
+        run: |
+          for MODULE in erome eromevideos; do
+            mkdir -p "src/es/$MODULE/res/mipmap-xhdpi"
+            cp core/src/main/res/mipmap-xhdpi/ic_launcher.png "src/es/$MODULE/res/mipmap-xhdpi/ic_launcher.png"
+          done
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build HKO-Videos media API
+        working-directory: hko-videos
+        run: |
+          ./gradlew :media-source-api:jar
+          mkdir -p ../keiyoushi/src/es/eromevideos/libs
+          cp media-source-api/build/libs/*.jar ../keiyoushi/src/es/eromevideos/libs/media-source-api.jar
+
+      - name: Format EroMe
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:erome:spotlessApply
+
+      - name: Format EroMe Videos
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:eromevideos:spotlessApply
+
+      - name: Build EroMe
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:erome:assembleRelease
+
+      - name: Build EroMe Videos
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:eromevideos:assembleRelease
+
+      - name: Verify EroMe Videos media API classes
+        working-directory: keiyoushi
+        run: |
+          APK=$(find src/es/eromevideos/build/outputs/apk/release -name "*.apk" -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/dexdump" -d "$APK" > "$RUNNER_TEMP/eromevideos-dex.txt"
+          grep -F "Lkeiyoushi/source/Generated;" "$RUNNER_TEMP/eromevideos-dex.txt"
+          grep -F "Leu/kanade/tachiyomi/source/media/MediaSourceFactory;" "$RUNNER_TEMP/eromevideos-dex.txt"
+
+      - name: Prepare APK artifacts
+        working-directory: keiyoushi
+        run: |
+          mkdir -p "$RUNNER_TEMP/hko-v-apks"
+          find src/es/erome/build/outputs/apk/release -name "*.apk" -exec cp {} "$RUNNER_TEMP/hko-v-apks/" \;
+          find src/es/eromevideos/build/outputs/apk/release -name "*.apk" -exec cp {} "$RUNNER_TEMP/hko-v-apks/" \;
+          ls -lh "$RUNNER_TEMP/hko-v-apks"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hko-v-extensions-\${{ github.sha }}
+          path: \${{ runner.temp }}/hko-v-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
