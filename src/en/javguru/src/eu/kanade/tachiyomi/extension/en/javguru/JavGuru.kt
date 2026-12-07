@@ -7,7 +7,7 @@ import eu.kanade.tachiyomi.source.media.MediaPage
 import eu.kanade.tachiyomi.source.media.MediaSource
 import eu.kanade.tachiyomi.source.media.MediaSourceFactory
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
+import keiyoushi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
@@ -15,7 +15,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.asJsoup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,9 +33,9 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
 
     override fun createMediaSources(): List<MediaSource> = listOf(JavGuruMediaSource())
 
-    override suspend fun getPopularManga(page: Int): MangasPage = fetchCatalog(page)
+    override suspend fun getPopularMangaList(page: Int): MangasPage = fetchCatalog(page)
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = fetchCatalog(page)
+    override suspend fun getLatestMangaList(page: Int): MangasPage = fetchCatalog(page)
 
     override suspend fun getSearchMangaList(
         page: Int,
@@ -56,7 +56,7 @@ abstract class JavGuru : KeiSource(), MediaSourceFactory {
         return MangasPage(entries, hasNext(document, entries.size))
     }
 
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
