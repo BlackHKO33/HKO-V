@@ -30,7 +30,7 @@ private const val POSTS_PER_PAGE = 20
 
 // Exclude entries whose title or tags contain age-ambiguous terms.
 private val AGE_AMBIGUOUS_TERMS = Regex(
-    """\\b(?:teen(?:age)?|school[\\s-]?girls?|loli(?:ta)?|underage|minor|child(?:ren)?|kids?)\\b""",
+    """\b(?:teen(?:age)?|school[\s-]?girls?|loli(?:ta)?|underage|minor|child(?:ren)?|kids?)\b""",
     RegexOption.IGNORE_CASE,
 )
 
