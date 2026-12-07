@@ -1,32 +1,21 @@
 # HKO-V
 
-Repositorio de extensiones multimedia para **HKO-Videos**.
+Repositorio independiente para futuras extensiones multimedia destinadas a **HKO-Videos**.
 
-HKO-V reúne fuentes cuyo contenido principal puede reproducirse como video: anime, películas, series, plataformas de video y galerías multimedia.
+## Alcance
 
-## Compatibilidad
-
-- Destino: HKO-Videos.
-- No se publicarán builds destinados a Mihon oficial ni a HKO-Mihon.
-- Las extensiones que incorporen reproducción utilizarán la API multimedia de HKO-Videos cuando corresponda.
-
-## Extensiones
-
-| Extensión | Contenido | Estado |
-| --- | --- | --- |
-| EroMe | Galerías e imágenes | En migración |
-| EroMe Videos | Videos y álbumes multimedia | En migración |
+- Nuevas fuentes de video y contenido multimedia.
+- Extensiones que aprovechen la API multimedia de HKO-Videos cuando corresponda.
+- Desarrollo, pruebas y publicación separados del repositorio tradicional HKO.
 
 ## Organización
 
-Las extensiones se mantienen como módulos independientes dentro de `src/es/`. Cada módulo tendrá su propio código, versión y proceso de compilación.
+Cada nueva extensión se incorporará como un módulo independiente dentro de `src/`, con su propio código, versión y proceso de compilación.
 
-## Principios del proyecto
+## Compatibilidad
 
-- Mantener separadas las extensiones de imágenes y de video cuando sus funciones lo requieran.
-- No retirar las versiones publicadas hasta verificar la nueva instalación.
-- Probar compilación, compatibilidad con HKO-Videos, reproducción y descargas antes de publicar una actualización.
+HKO-V está orientado a HKO-Videos. La compatibilidad con Mihon oficial o HKO-Mihon se evaluará únicamente cuando se solicite para una extensión concreta.
 
-## Aviso
+## Nota
 
-HKO-V no aloja contenido multimedia. Las extensiones acceden a los sitios de origen y dependen de su disponibilidad y condiciones de uso.
+Las extensiones acceden a los sitios de origen; HKO-V no aloja contenido multimedia.
