@@ -1,0 +1,68 @@
+name: Build JAV.GURU Extension
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/en/javguru/**'
+      - '.github/workflows/build-javguru.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout HKO-V
+        uses: actions/checkout@v4
+
+      - name: Checkout Keiyoushi extension framework
+        uses: actions/checkout@v4
+        with:
+          repository: keiyoushi/extensions-source
+          path: keiyoushi
+
+      - name: Checkout HKO-Videos media API
+        uses: actions/checkout@v4
+        with:
+          repository: BlackHKO33/HKO-Videos
+          ref: media-source-api-module
+          path: hko-videos
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build HKO-Videos media API
+        working-directory: hko-videos
+        run: ./gradlew :media-source-api:jar
+
+      - name: Install JAV.GURU module in extension framework
+        run: |
+          mkdir -p keiyoushi/src/en/javguru/libs
+          rm -rf keiyoushi/src/en/javguru
+          cp -r src/en/javguru keiyoushi/src/en/
+          cp hko-videos/media-source-api/build/libs/*.jar keiyoushi/src/en/javguru/libs/media-source-api.jar
+
+      - name: Format extension
+        working-directory: keiyoushi
+        run: ./gradlew :src:en:javguru:spotlessApply
+
+      - name: Compile extension
+        working-directory: keiyoushi
+        run: ./gradlew :src:en:javguru:assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jav-guru-extension
+          path: keiyoushi/src/en/javguru/build/outputs/apk/release/*.apk
+          if-no-files-found: error
