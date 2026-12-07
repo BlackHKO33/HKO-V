@@ -1,0 +1,10 @@
+{
+  "name": "HKO-V",
+  "badgeLabel": "HKO-V",
+  "signingKey": "cae76cbf0ef601d4629fbd9528d224a3be715dbd3b9886f85c6b796e25c66c10",
+  "contact": {
+    "website": "https://github.com/BlackHKO33/HKO-V",
+    "discord": null
+  },
+  "extensionListUrl": "https://raw.githubusercontent.com/BlackHKO33/HKO-V/main/index.json"
+}
