@@ -1,0 +1,116 @@
+name: Build EroMe Videos Extension
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/es/eromevideos/**'
+      - '.github/workflows/build-eromevideos.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout HKO-V
+        uses: actions/checkout@v4
+
+      - name: Checkout Keiyoushi extension framework
+        uses: actions/checkout@v4
+        with:
+          repository: keiyoushi/extensions-source
+          path: keiyoushi
+
+      - name: Checkout HKO-Videos media API
+        uses: actions/checkout@v4
+        with:
+          repository: BlackHKO33/HKO-Videos
+          ref: media-source-api-module
+          path: hko-videos
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build HKO-Videos media API
+        working-directory: hko-videos
+        run: ./gradlew :media-source-api:jar
+
+      - name: Install EroMe Videos module in extension framework
+        run: |
+          set -euo pipefail
+          rm -rf keiyoushi/src/es/eromevideos
+          mkdir -p keiyoushi/src/es
+          cp -r src/es/eromevideos keiyoushi/src/es/
+          mkdir -p keiyoushi/src/es/eromevideos/libs
+          cp hko-videos/media-source-api/build/libs/*.jar keiyoushi/src/es/eromevideos/libs/media-source-api.jar
+
+      - name: Format extension
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:eromevideos:spotlessApply
+
+      - name: Compile extension
+        working-directory: keiyoushi
+        run: ./gradlew :src:es:eromevideos:assembleRelease
+
+      - name: Sign APK with the HKO-V key
+        env:
+          HKO_KEYSTORE_BASE64: ${{ secrets.HKO_KEYSTORE_BASE64 }}
+          HKO_KEYSTORE_PASSWORD: ${{ secrets.HKO_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$HKO_KEYSTORE_BASE64" || { echo "Missing HKO_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$HKO_KEYSTORE_PASSWORD" || { echo "Missing HKO_KEYSTORE_PASSWORD repository secret"; exit 1; }
+
+          KEYSTORE_PATH="$RUNNER_TEMP/hko-signing.jks"
+          echo "$HKO_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+          APK_PATH="$(find keiyoushi/src/es/eromevideos/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+          test -n "$APK_PATH" || { echo "Release APK not found"; exit 1; }
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER" || { echo "Android apksigner not found"; exit 1; }
+
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias hko-release \
+            --ks-pass env:HKO_KEYSTORE_PASSWORD \
+            --key-pass env:HKO_KEYSTORE_PASSWORD \
+            "$APK_PATH"
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+
+      - name: Prepare release APK
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find keiyoushi/src/es/eromevideos/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+          test -n "$APK_PATH" || { echo "Signed APK not found"; exit 1; }
+          mkdir -p release-assets
+          cp "$APK_PATH" release-assets/hko-eromevideos.apk
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erome-videos-extension-signed
+          path: release-assets/hko-eromevideos.apk
+          if-no-files-found: error
+
+      - name: Publish latest EroMe Videos release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: eromevideos-latest
+          name: EroMe Videos latest
+          body: Automated signed build of the EroMe Videos extension for HKO-Videos.
+          files: release-assets/hko-eromevideos.apk
+          overwrite_files: true
+          make_latest: true
+          fail_on_unmatched_files: true
